@@ -341,10 +341,14 @@ jobs:
           $ljson = "{`n  ""version"": ""$version"",`n  ""url"": ""https://github.com/${{ github.repository }}/releases/download/v$version/ADM-Setup-Windows-7-8-8.1.exe"",`n  ""sha256"": ""$lhash"",`n  ""sig"": ""$lsig""`n}`n"
           [IO.File]::WriteAllText("$PWD/dist/version-legacy.json", $ljson)
           Copy-Item "$lp/tools/ffmpeg.exe" dist/ffmpeg-x86.exe
+          Compress-Archive -Path "$p/*" -DestinationPath dist/ADM-Portable.zip -Force
+          Compress-Archive -Path "$lp/*" -DestinationPath dist/ADM-Portable-Windows-7-8-8.1.zip -Force
+          Compress-Archive -Path "$p/extension/*" -DestinationPath dist/ADM-extension-chrome.zip -Force
+          Compress-Archive -Path "$p/extension-firefox/*" -DestinationPath dist/ADM-extension-firefox.zip -Force
           Compress-Archive -Path dist/ADM-Setup.exe, dist/version.json, dist/ADM-Setup-Windows-7-8-8.1.exe, dist/version-legacy.json -DestinationPath ADM-windows.zip -Force
           if ($env:IS_RELEASE -eq "true") {
             New-Item -ItemType Directory -Force dist/release-assets | Out-Null
-            Copy-Item dist/ADM-Setup.exe, dist/version.json, dist/ADM-Setup-Windows-7-8-8.1.exe, dist/version-legacy.json, dist/ffmpeg-x86.exe dist/release-assets/
+            Copy-Item dist/ADM-Setup.exe, dist/version.json, dist/ADM-Setup-Windows-7-8-8.1.exe, dist/version-legacy.json, dist/ffmpeg-x86.exe, dist/ADM-Portable.zip, dist/ADM-Portable-Windows-7-8-8.1.zip, dist/ADM-extension-chrome.zip, dist/ADM-extension-firefox.zip dist/release-assets/
             Copy-Item ffmpeg-out/ffmpeg.exe, ffmpeg-out/ffmpeg-LICENSE.txt, ffmpeg-out/lame-COPYING.txt, ffmpeg-out/openh264-LICENSE.txt dist/release-assets/
             if (Test-Path dist/adm-download-firefox.xpi) {
               Copy-Item dist/adm-download-firefox.xpi, dist/firefox-updates.json dist/release-assets/
@@ -386,12 +390,8 @@ jobs:
           $sums = foreach ($f in $files) { "{0}  {1}" -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(), (Split-Path $f -Leaf) }
           [IO.File]::WriteAllText("$PWD/release-assets/SHA256SUMS.txt", (($sums -join "`n") + "`n"))
           $files += "$PWD/release-assets/SHA256SUMS.txt"
-          $existingAssets = @(gh release view "v$env:VERSION" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>$null)
+          gh release view "v$env:VERSION" --repo "${{ github.repository }}" *> $null
           if ($LASTEXITCODE -eq 0) {
-            if ($existingAssets -contains "ADM-Setup.exe") {
-              Write-Host "v$env:VERSION Windows assets are already released"
-              exit 0
-            }
             gh release upload "v$env:VERSION" @files --repo "${{ github.repository }}" --clobber
             if ($LASTEXITCODE -ne 0) { throw "could not upload assets to existing release v$env:VERSION" }
           } else {
