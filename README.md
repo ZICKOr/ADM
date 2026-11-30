@@ -1,26 +1,28 @@
 <p align="center">
-  
-  <img width="1552" height="1016" alt="image" src="https://github.com/user-attachments/assets/af2a9ebc-fab5-4d08-97b9-0e6b9ced2e19" />
-  
-  <img width="875" height="696" alt="image" src="https://github.com/user-attachments/assets/1785f777-67bb-4b8c-95ac-39aab1c9a321" />
+  <img src="crates/app/ui/icon.png" width="120" alt="ADM">
+</p>
 
-  <img width="1197" height="761" alt="image" src="https://github.com/user-attachments/assets/283c675c-3972-4be1-ae7b-bfcf90c68ff1" />
-
-  <img width="622" height="655" alt="image" src="https://github.com/user-attachments/assets/51da0453-3d36-489f-9838-434a6246109c" />
-
+<p align="center">
+  <img width="1552" height="1016" alt="ADM main window" src="https://github.com/user-attachments/assets/af2a9ebc-fab5-4d08-97b9-0e6b9ced2e19" />
+  <img width="875" height="696" alt="ADM download dialog" src="https://github.com/user-attachments/assets/1785f777-67bb-4b8c-95ac-39aab1c9a321" />
+  <img width="1197" height="761" alt="ADM video and torrent features" src="https://github.com/user-attachments/assets/283c675c-3972-4be1-ae7b-bfcf90c68ff1" />
+  <img width="622" height="655" alt="ADM options" src="https://github.com/user-attachments/assets/51da0453-3d36-489f-9838-434a6246109c" />
 </p>
 
 <h1 align="center">ADM — All Download Manager</h1>
 
 <p align="center">
-  <b>Fast, reliable download manager for Windows.</b><br>
-  Multi-connection acceleration, resume, video/audio extraction, in-app BitTorrent, FTP/FTPS, and browser integration.
+  <b>Fast, reliable download manager for Windows (11 / 10 / 8.1 / 8 / 7) and Android.</b><br>
+  Multi-connection acceleration, resume, video/audio extraction, in-app BitTorrent, FTP/FTPS, ad-blocking Android browser, and desktop browser integration.
 </p>
 
 <p align="center">
-  <a href="https://github.com/zinzied/AllDownloadManager-ADM/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zinzied/AllDownloadManager-ADM?style=flat-square&label=Release"></a>
-  <a href="https://github.com/zinzied/AllDownloadManager-ADM/actions/workflows/build.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/zinzied/AllDownloadManager-ADM/build.yml?style=flat-square&label=CI"></a>
-  <a href="https://github.com/ZICKOr/ADM/releases/tag/v1.0.12"><img alt="Windows installer" src="https://img.shields.io/badge/Windows-installer-blue?style=flat-square"></a>
+  <a href="https://github.com/ZICKOr/ADM/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ZICKOr/ADM?style=flat-square&label=Release"></a>
+  <a href="https://github.com/ZICKOr/ADM/actions/workflows/build.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/ZICKOr/ADM/build.yml?style=flat-square&label=CI"></a>
+  <a href="https://github.com/ZICKOr/ADM/releases/tag/v1.0.12"><img alt="v1.0.12 release" src="https://img.shields.io/badge/Release-v1.0.12-blue?style=flat-square"></a>
+  <a href="https://github.com/ZICKOr/ADM/releases/latest/download/ADM-Setup.exe"><img alt="Windows installer" src="https://img.shields.io/badge/Windows%2010%2F11-installer-blue?style=flat-square"></a>
+  <a href="https://github.com/ZICKOr/ADM/releases/latest/download/ADM-Setup-Windows-7-8-8.1.exe"><img alt="Windows 7/8/8.1 installer" src="https://img.shields.io/badge/Windows%207%2F8%2F8.1-installer-informational?style=flat-square"></a>
+  <a href="https://github.com/ZICKOr/ADM/releases/latest/download/ADM-Android.apk"><img alt="Android APK" src="https://img.shields.io/badge/Android-APK-brightgreen?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -77,11 +79,18 @@
 - **Intercepts browser downloads** and hands them to ADM (with referrer & cookies so login-required files work); file links can go straight to ADM without the browser's Save As prompt
 - **PDF links** can go straight to ADM
 - **Protected/refusing sites** — ADM retries with browser-like requests and fallbacks; when needed the browser can complete the handoff with the page's sign-in (e.g. Cloudflare-protected or one-time links)
-- **Add-in recovery** — Options ▸ Browsers includes **"Repair the add-in"** / reconnect flows; Firefox add-on support is maintained as part of the ADM build/releases
+- **Add-in recovery** — Options ▸ Browsers includes **"Repair the add-in"** / reconnect flows; Firefox add-on support (including **Firefox 115 ESR** on Windows 7/8/8.1) is maintained as part of the ADM build/releases
+
+### 📱 Android App (`ADM-Android.apk`)
+- **Same Rust download engine** — multi-connection HTTP/HTTPS/FTP downloads, background foreground service, notifications, share-sheet & `magnet:` / `.torrent` intent handling
+- **Built-in ad-blocking browser** — powered by Brave's `adblock` filter engine (EasyList, uBlock Origin lists, Arabic list, tracking/cookie/annoyance blocking, popup & redirect blocking) with one-tap video & file detection
+- **Video extraction** — embedded `yt-dlp` (Chaquopy Python 3.11) and `ffmpeg` (`libffmpeg.so`) for quality selection and media merging on Android 7.0+ (`arm64-v8a` and `armeabi-v7a`)
+- **8 languages & signed self-updates** — English, Arabic (RTL), French, Spanish, German, Portuguese, Turkish, Russian; Ed25519-verified in-app APK updates
 
 ### 🛡️ Safety & Integrity
 - Every helper binary (`yt-dlp`, `ffmpeg`) is **SHA-256 verified** against the publisher's official checksums before use; `ffmpeg.exe` is downloaded again by itself if an antivirus removed it
 - Signed self-updates (Ed25519) — the updater only accepts releases signed with the project's private key
+- **Event-driven clipboard listener** — on Windows, ADM uses `AddClipboardFormatListener` (zero periodic polling) and reads the clipboard only when monitoring is enabled
 - **Secure browser bridge** — the add-in talks to ADM through the `adm-host` native-messaging helper and/or a local port chosen at random, and requests are signed with a secret key (the key itself is never sent); watching the clipboard is off until you turn it on
 - Mark-of-the-Web on downloaded files; optional virus scan on completion
 - Every part is checked before it is written, and a finished file never replaces another one
@@ -98,13 +107,22 @@
 
 ## Installation
 
-### Windows (recommended)
-1. Download **`ADM-Setup.exe`** from the [latest release](https://github.com/zinzied/AllDownloadManager-ADM/releases/latest)
+### Windows 10 / 11 (64-bit, recommended)
+1. Download **`ADM-Setup.exe`** from the [latest release](https://github.com/ZICKOr/ADM/releases/latest) (or [v1.0.12](https://github.com/ZICKOr/ADM/releases/tag/v1.0.12))
 2. Run the installer — it creates a Start Menu entry
 3. Open ADM → **Help ▸ Add ADM to my browser…** to install the extension
 
-### Portable
-- Download **`ADM-Portable.zip`**, unzip anywhere, run `ADM.exe`
+### Windows 7 / 8 / 8.1 (32-bit & 64-bit)
+1. Download **`ADM-Setup-Windows-7-8-8.1.exe`** from the [latest release](https://github.com/ZICKOr/ADM/releases/latest)
+2. Run the installer (32-bit `i686-win7-windows-gnu` build compatible with both 32-bit and 64-bit Windows 7 SP1 / 8 / 8.1)
+3. Includes built-in Rustls TLS 1.3, bundled Python 3.13 + app-local UCRT + `yt-dlp.pyz`, 32-bit `ffmpeg`, and Firefox 115 ESR extension support (automatically upgrades to the Windows 10/11 build if you later upgrade Windows)
+
+### Android (APK)
+1. Download **`ADM-Android.apk`** from the [latest release](https://github.com/ZICKOr/ADM/releases/latest) (supports Android 7.0+, `arm64-v8a` and `armeabi-v7a`)
+2. Install the APK and grant storage/notification permissions when prompted
+
+### Portable (Windows)
+- Download **`ADM-Portable.rar`** (see [v1.0.12](https://github.com/ZICKOr/ADM/releases/tag/v1.0.12)) or **`ADM-Portable.zip`**, unzip anywhere, run `ADM.exe`
 - No admin rights (registers only user-level `HKCU` native-messaging host entries for browser extensions)
 - Settings and the download list live in `%APPDATA%\ZieDev\ADM\data\` (the same place the installed copy uses, so the two share them)
 - A portable copy **does not update itself** — to upgrade, replace the files
@@ -122,8 +140,8 @@
 # - Rust 1.87+ (stable)
 # - Windows 10/11 SDK (for the native tray / drag-drop code)
 
-git clone https://github.com/zinzied/AllDownloadManager-ADM.git
-cd AllDownloadManager-ADM
+git clone https://github.com/ZICKOr/ADM.git
+cd ADM
 cargo build --release
 # executables: target/release/ADM.exe and target/release/adm-host.exe
 ```
@@ -171,8 +189,13 @@ crates/
   app/           # Slint UI, tray, Win32 integration, browser bridge, CLI
   engine/        # Core: HTTP/FTP/HLS/DASH, in-app BitTorrent (librqbit), checksums, limits
   host/          # adm-host native-messaging helper for the browser extension
+  android/       # JNI bridge + Brave adblock engine for the Android app (libadm.so)
+android/         # Jetpack Compose Android app + Chaquopy Python (yt-dlp)
 extension/       # Browser extension (MV3) — background, content, popup, icons
 installer/       # Inno Setup script (adm.iss) and installer language files
+tools/
+  ffmpeg/        # Minimal LGPL ffmpeg build scripts (Windows 64/32-bit & Android)
+  legacy/        # Windows 7/8/8.1 cross-build script, Win7 API thunks, Python/UCRT bundle
 dist/            # Portable package (ADM.exe + adm-host.exe + extension + tools)
 ```
 
@@ -216,6 +239,7 @@ See [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) for third-party license d
 
 ## Links
 
-- **Releases**: https://github.com/zinzied/AllDownloadManager-ADM/releases
-- **Issues**: https://github.com/zinzied/AllDownloadManager-ADM/issues
-- **Source**: https://github.com/zinzied/AllDownloadManager-ADM
+- **Releases**: https://github.com/ZICKOr/ADM/releases
+- **v1.0.12 Release**: https://github.com/ZICKOr/ADM/releases/tag/v1.0.12
+- **Issues**: https://github.com/ZICKOr/ADM/issues
+- **Source**: https://github.com/ZICKOr/ADM

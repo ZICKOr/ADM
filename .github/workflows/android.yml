@@ -1,0 +1,166 @@
+name: Build ADM for Android
+
+# The Android app (android/, crates/android): a test APK as an artifact of
+# every push to the android branch.
+
+on:
+  push:
+    branches: [android, main]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Add the official APK to this existing release (e.g. v1.0.13); empty: build only"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      # the same ffmpeg sources as the Windows program (build.yml)
+      FFMPEG_TAG: n8.0.3
+      FFMPEG_COMMIT: 8ae0b34901ba60a802f183ee75a250a9fc3e09a5
+      LAME_URL: https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
+      LAME_SHA256: ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: android
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --locked --version 4.1.2 || cargo install cargo-ndk --locked
+      - name: Engine (libadm.so)
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          echo "NDK: $ANDROID_NDK_HOME"
+          android/build-rust.sh
+      # the app's own ffmpeg (tools/ffmpeg/build-android.sh), kept in the
+      # cache until the script or a version changes
+      - id: ffcache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ffmpeg-android
+          key: ffmpeg-android-${{ env.FFMPEG_COMMIT }}-lame-${{ env.LAME_SHA256 }}-${{ hashFiles('tools/ffmpeg/build-android.sh') }}
+      - name: ffmpeg (Android)
+        if: steps.ffcache.outputs.cache-hit != 'true'
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          git clone -q --depth 1 --branch "$FFMPEG_TAG" https://github.com/FFmpeg/FFmpeg ffmpeg-src
+          test "$(git -C ffmpeg-src rev-parse HEAD)" = "$FFMPEG_COMMIT" || { echo "::error::ffmpeg source is not the expected commit"; exit 1; }
+          curl -sSfL -o lame.tar.gz "$LAME_URL"
+          echo "$LAME_SHA256  lame.tar.gz" | sha256sum -c -
+          tar xzf lame.tar.gz
+          tools/ffmpeg/build-android.sh ffmpeg-src lame-3.100 ffmpeg-android arm64-v8a armeabi-v7a
+      - name: ffmpeg into the app
+        run: |
+          for abi in arm64-v8a armeabi-v7a; do
+            cp ffmpeg-android/$abi/libffmpeg.so android/app/src/main/jniLibs/$abi/
+          done
+          ls -la android/app/src/main/jniLibs/*
+      # Python for yt-dlp inside the app: the same version as the app's
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.11"
+      # the same test signature every build, so a new test APK installs over
+      # the old one: a key for test builds only (made once, kept in the
+      # cache; its password is the usual one of test keys, no secret)
+      - name: Test signature
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/adm-test.keystore
+          key: adm-android-test-keystore-v1
+      - name: Test key
+        run: |
+          if [ ! -f ~/adm-test.keystore ]; then
+            keytool -genkeypair -keystore ~/adm-test.keystore -storepass android -keypass android \
+              -alias adm-test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ADM test build"
+          fi
+          echo "ADM_TEST_KEYSTORE=$HOME/adm-test.keystore" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.14.3"
+      - name: APK
+        run: gradle -p android assembleDebug --stacktrace
+      - name: Name
+        id: name
+        run: |
+          V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          N="ADM-$V-android-test-$(git rev-parse --short HEAD).apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$N"
+          echo "file=$N" >> "$GITHUB_OUTPUT"
+          ls -la "$N"
+      # the official build: one APK for every phone, signed with the official
+      # key (a preview with the test key until that key is in the
+      # repository's secrets), and version-android.json signed with
+      # the same update key as the Windows program's version.json
+      # only for a release ("[release]" in the commit) or when started by
+      # hand: the test APK above is what a test needs
+      - name: Official build
+        if: contains(github.event.head_commit.message, '[release]') || github.event_name == 'workflow_dispatch'
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ADM_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ADM_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ADM_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/official.keystore"
+            export ADM_RELEASE_KEYSTORE="$RUNNER_TEMP/official.keystore"
+            KIND=official
+          else
+            echo "::notice::ANDROID_KEYSTORE_B64 is not set: the official build is a preview signed with the test key"
+            KIND=preview
+          fi
+          gradle -p android assembleRelease --stacktrace
+          rm -f "$RUNNER_TEMP/official.keystore"
+          V=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          mkdir -p android-release
+          # one APK for every phone (64- and 32-bit inside)
+          F=ADM-Android.apk
+          cp android/app/build/outputs/apk/release/app-release.apk "android-release/$F"
+          H=$(sha256sum "android-release/$F" | cut -d' ' -f1)
+          SIG=""
+          if [ -n "$UPDATE_SIGNING_KEY" ]; then
+            SIG=$(cargo run --quiet --release -p swiftget-engine --example sign_update -- "$V" "$H")
+            [ ${#SIG} -eq 128 ] || { echo "could not sign version-android.json"; exit 1; }
+          fi
+          printf '{\n  "version": "%s",\n  "url": "https://github.com/%s/releases/download/v%s/%s",\n  "sha256": "%s",\n  "sig": "%s"\n}\n' \
+            "$V" "${{ github.repository }}" "$V" "$F" "$H" "$SIG" > android-release/version-android.json
+          echo "$KIND" > android-release/KIND.txt
+          # whose signature it carries (the certificate's public fingerprint)
+          echo "signature ($KIND):"
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "android-release/$F" | grep -E "Signer #1 certificate (DN|SHA-256)" || true
+          ls -la android-release; cat android-release/version-android.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: contains(github.event.head_commit.message, '[release]') || github.event_name == 'workflow_dispatch'
+        with:
+          name: ADM-android-release
+          path: android-release/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ADM-android-test
+          path: ${{ steps.name.outputs.file }}
+      # added to an existing release (nothing of it is replaced: an upload
+      # of a file that is there already fails)
+      - name: Add to the release
+        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          test "$(cat android-release/KIND.txt)" = official || { echo "::error::not signed with the official key"; exit 1; }
+          gh release upload "$TAG" android-release/ADM-Android.apk android-release/version-android.json --repo "${{ github.repository }}"

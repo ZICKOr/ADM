@@ -1,0 +1,28 @@
+ADM – All Download Manager (ADM by ZieDev 2026)
+Copyright (c) 2026 ZieDev. All rights reserved.
+
+ADM is a private build, maintained by ZieDev for personal use. It is not
+distributed under an open-source license and is not intended for
+redistribution.
+
+This software, its source code, its name ("ADM"), its logo and its browser
+add-in are the property of ZieDev.
+
+Without written permission from ZieDev you may NOT:
+  - copy, reuse or publish the source code, in whole or in part;
+  - redistribute the program, or sell it;
+  - change its name, its logo or its author, or present it (or any work made
+    from it) as your own;
+  - publish modified versions, or programs made from this source code, under
+    any name.
+
+The program uses open source components that keep their own licenses (see
+THIRD-PARTY-NOTICES.txt). ADM is based on the MIT-licensed download manager
+sources by Ahmed Ezzat (the original project); those parts stay under the MIT
+license with their copyright notice kept.
+
+This build is provided as is, without warranty of any kind, express or
+implied, including but not limited to the warranties of merchantability,
+fitness for a particular purpose and noninfringement. In no event shall the
+author be liable for any claim, damages or other liability arising from, out
+of or in connection with the software or its use.

@@ -1,0 +1,84 @@
+ADM (ADM by ZieDev 2026)
+  Private build maintained for personal use. It is not distributed under an
+  open-source license. Based on the download manager sources by Ahmed Ezzat
+  (the original project); the original project's terms apply to those
+  portions.
+
+ADM uses the following open source components.
+
+Slint (user interface toolkit) - https://slint.dev
+  Used under the Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0.
+
+yt-dlp - https://github.com/yt-dlp/yt-dlp
+  The Unlicense (public domain).
+
+FFmpeg - https://github.com/FFmpeg/FFmpeg
+  The ffmpeg program in the "tools" folder is ADM's own small build
+  of the unmodified FFmpeg sources (version in ffmpeg-version.txt), made with
+  tools/ffmpeg/build.sh from the ADM sources. It is licensed under
+  the GNU Lesser General Public License version 3 or later (see
+  ffmpeg-LICENSE.txt in the "tools" folder).
+
+LAME - https://lame.sourceforge.io
+  Built into that ffmpeg program to make MP3 files. GNU Lesser General Public
+  License (see lame-COPYING.txt in the "tools" folder).
+
+OpenH264 - https://github.com/cisco/openh264
+  Built into that ffmpeg program for the exact cut of "Download a part of a
+  video" (the picture of the part is made again). BSD 2-Clause License (see
+  openh264-LICENSE.txt in the "tools" folder).
+
+librqbit - https://github.com/ikatson/rqbit
+  The built-in BitTorrent engine inside ADM (torrent downloads, seeding, and
+  the "Watch in ADM" on-demand video streamer) uses the librqbit crate.
+  Apache-2.0 license, Copyright (c) ikatson.
+
+QuickJS-NG (via rquickjs) - https://github.com/quickjs-ng/quickjs
+  Used for embedded JavaScript execution (PAC proxy auto-configuration).
+  MIT license.
+
+ring - https://github.com/briansmith/ring
+  Used for cryptographic signatures (Ed25519 self-update verification and
+  HMAC-SHA256 request authentication). ISC / MIT / OpenSSL-derived licenses.
+
+wry / winit - https://github.com/tauri-apps/wry / https://github.com/rust-windowing/winit
+  Windowing and WebView2 host for the built-in video player.
+  MIT and/or Apache-2.0 licenses.
+
+Rust crates (tokio, reqwest, serde, chrono, tiny_http, arboard, rfd, tray-icon,
+regex, sha2, aes, cbc, url, directories, filetime, socket2, zip and
+their dependencies)
+  MIT and/or Apache-2.0 licenses.
+
+Prism Download Manager (fortography/prism-download-manager) - https://github.com/FortoGraphy/prism-download-manager
+  Adapted ideas and source for the checksum verification (checksum.rs)
+  and the FTP support (ftp.rs),
+  MIT license, Copyright (c) 2026 Jan Sechovec and Prism contributors.
+
+Only in the build for Windows 7 / 8 / 8.1 (ADM-Setup-Windows-7-8-8.1.exe):
+
+Python - https://www.python.org
+  The "tools\python" folder: Python's embeddable package for 32-bit Windows,
+  built from python.org's sources for Windows 7 and newer by
+  https://github.com/adang1345/PythonVista. Python Software Foundation
+  License (LICENSE.txt in that folder). It runs yt-dlp's Python build
+  ("tools\yt-dlp.pyz", from yt-dlp's releases, Unlicense; same helpers as
+  yt-dlp.exe: brotli, certifi, charset-normalizer, idna, mutagen,
+  pycryptodomex, requests, urllib3, websockets, yt-dlp-ejs).
+
+Microsoft Universal C Runtime (app-local files in "tools\python")
+  Microsoft's signed DLLs from Microsoft's PowerShell 7.0 package.
+
+Only in the Android app (ADM-Android.apk):
+
+Cairo font - https://fonts.google.com/specimen/Cairo
+  SIL Open Font License 1.1 (android/FONT-LICENSE-Cairo.txt).
+
+Chaquopy (Python on Android) - https://chaquo.com/chaquopy
+  Runs yt-dlp inside the Android app. MIT license.
+
+adblock (adblock-rust) - https://github.com/brave/adblock-rust
+  Brave's filter engine for the Android app's browser. MPL-2.0 license.
+
+AndroidX & Jetpack Compose - https://developer.android.com/jetpack
+  Apache-2.0 license.

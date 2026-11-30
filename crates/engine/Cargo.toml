@@ -1,0 +1,82 @@
+[package]
+name = "swiftget-engine"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish = false
+description = "Download engine: multi-connection segmented downloads, resume, HLS, queue and scheduler"
+
+[features]
+# The Windows 7 / 8 / 8.1 build (i686-win7-windows-gnu): TLS is the
+# program's own (rustls, with Mozilla's root certificates and the system's),
+# because the TLS of those Windows versions lacks what many sites ask for
+legacy = ["reqwest/rustls-tls-webpki-roots", "reqwest/rustls-tls-native-roots"]
+
+[dependencies]
+# a small send buffer towards ffmpeg (clipserve): it reads only what it needs
+socket2 = "0.6"
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util = "0.7"
+# native-tls-alpn: the connection says which protocol it speaks (ALPN), as
+# browsers do. Without it Cloudflare's protection refuses the program
+# (HTTP 403, "challenge") however the request itself looks
+# (Android: the program's own TLS, rustls - below)
+reqwest = { version = "0.12", default-features = false, features = ["charset", "http2", "system-proxy"] }
+chrono = { version = "0.4", features = ["serde"] }
+directories = "5"
+url = "2"
+percent-encoding = "2"
+aes = "0.8"
+cbc = "0.1"
+regex = "1"
+filetime = "0.2"
+sha2 = "0.10"
+# yt-dlp's folder build comes as a .zip (unzip.rs)
+flate2 = "1"
+crc32fast = "1"
+# Ed25519 check of signed updates (selfupdate.rs)
+ring = "0.17"
+# torrents (bt.rs), inside the program. Its own TLS is left out: the HTTP
+# trackers use the system's (SChannel on Windows) and SHA-1 comes from the
+# system too, so building needs nothing more than Rust
+librqbit = { version = "9.1", default-features = false }
+librqbit-core = { version = "9.1", default-features = false }
+librqbit-sha1-wrapper = { version = "9.1", default-features = false }
+reqwest-bt = { package = "reqwest", version = "0.13", default-features = false }
+
+# every system but Android: the system's TLS (SChannel on Windows)
+[target.'cfg(not(target_os = "android"))'.dependencies]
+reqwest = { version = "0.12", features = ["default-tls", "native-tls-alpn"] }
+reqwest-bt = { package = "reqwest", version = "0.13", default-features = false, features = ["native-tls"] }
+librqbit-core = { version = "9.1", default-features = false, features = ["sha1-crypto-hash"] }
+librqbit-sha1-wrapper = { version = "9.1", default-features = false, features = ["sha1-crypto-hash"] }
+native-tls = "0.2"
+tokio-native-tls = "0.3"
+
+# Android has no system TLS for programs like this one: rustls with Mozilla's
+# root certificates. The torrent trackers over HTTPS are left out there (the
+# other trackers and DHT work)
+[target.'cfg(target_os = "android")'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots"] }
+# SHA-1 of the torrent pieces: there is no system library for it either
+librqbit-core = { version = "9.1", default-features = false, features = ["sha1-ring"] }
+librqbit-sha1-wrapper = { version = "9.1", default-features = false, features = ["sha1-ring"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Power",
+    "Win32_Security_Cryptography",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time"] }
