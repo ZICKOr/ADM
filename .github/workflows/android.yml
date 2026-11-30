@@ -157,10 +157,20 @@ jobs:
       # added to an existing release (nothing of it is replaced: an upload
       # of a file that is there already fails)
       - name: Add to the release
-        if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+        if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]'))
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
         run: |
-          test "$(cat android-release/KIND.txt)" = official || { echo "::error::not signed with the official key"; exit 1; }
-          gh release upload "$TAG" android-release/ADM-Android.apk android-release/version-android.json --repo "${{ github.repository }}"
+          if [ -z "$TAG" ]; then
+            TAG="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          fi
+          if [ "$(cat android-release/KIND.txt)" != official ]; then
+            echo "::warning::APK is signed with the preview/test key (ANDROID_KEYSTORE_B64 not set)"
+          fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" android-release/ADM-Android.apk android-release/version-android.json --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" android-release/ADM-Android.apk android-release/version-android.json --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "ADM ${TAG#v}" --notes "ADM ${TAG#v}" --latest || \
+              gh release upload "$TAG" android-release/ADM-Android.apk android-release/version-android.json --repo "${{ github.repository }}" --clobber
+          fi

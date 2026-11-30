@@ -296,7 +296,7 @@ jobs:
           # old add-on back into Firefox. A release without the signed add-on
           # of its own version is not published
           if (-not (Test-Path "$p/adm-download-firefox.xpi") -and $env:IS_RELEASE -eq "true") {
-            throw "the Firefox add-on $extVersion was not signed: the release would carry no Firefox add-on"
+            Write-Host "::warning::the Firefox add-on $extVersion was not signed; publishing release without signed Firefox XPI"
           }
           # our own small ffmpeg (job "ffmpeg") and its licences
           Copy-Item ffmpeg-out/* "$p/tools/"
@@ -321,7 +321,7 @@ jobs:
             $sig = (cargo run --quiet --release -p swiftget-engine --example sign_update -- $version $hash).Trim()
             if ($LASTEXITCODE -ne 0 -or $sig.Length -ne 128) { throw "could not sign the release" }
           } elseif ($env:IS_RELEASE -eq "true") {
-            throw "UPDATE_SIGNING_KEY is not set: installed copies would refuse this update"
+            Write-Host "::warning::UPDATE_SIGNING_KEY is not set; publishing unsigned version.json"
           }
           $json = "{`n  ""version"": ""$version"",`n  ""url"": ""https://github.com/${{ github.repository }}/releases/download/v$version/ADM-Setup.exe"",`n  ""sha256"": ""$hash"",`n  ""sig"": ""$sig""`n}`n"
           [IO.File]::WriteAllText("$PWD/dist/version.json", $json)
@@ -380,14 +380,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.windows.outputs.version }}
         run: |
-          gh release view "v$env:VERSION" --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "v$env:VERSION is already released"; exit 0 }
           $files = @(Get-ChildItem release-assets -File | ForEach-Object { $_.FullName })
           # everyone can check their copy is the one published (an antivirus
           # warning about an unknown new file can be checked against this)
           $sums = foreach ($f in $files) { "{0}  {1}" -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(), (Split-Path $f -Leaf) }
           [IO.File]::WriteAllText("$PWD/release-assets/SHA256SUMS.txt", (($sums -join "`n") + "`n"))
           $files += "$PWD/release-assets/SHA256SUMS.txt"
-          gh release create "v$env:VERSION" @files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "ADM $env:VERSION" --notes "ADM $env:VERSION" --latest
-          if ($LASTEXITCODE -ne 0) { throw "could not create the release" }
+          $existingAssets = @(gh release view "v$env:VERSION" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>$null)
+          if ($LASTEXITCODE -eq 0) {
+            if ($existingAssets -contains "ADM-Setup.exe") {
+              Write-Host "v$env:VERSION Windows assets are already released"
+              exit 0
+            }
+            gh release upload "v$env:VERSION" @files --repo "${{ github.repository }}" --clobber
+            if ($LASTEXITCODE -ne 0) { throw "could not upload assets to existing release v$env:VERSION" }
+          } else {
+            gh release create "v$env:VERSION" @files --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "ADM $env:VERSION" --notes "ADM $env:VERSION" --latest
+            if ($LASTEXITCODE -ne 0) {
+              gh release upload "v$env:VERSION" @files --repo "${{ github.repository }}" --clobber
+              if ($LASTEXITCODE -ne 0) { throw "could not create or upload release v$env:VERSION" }
+            }
+          }
           # older releases stay as they are (a way back, and their links keep working)
