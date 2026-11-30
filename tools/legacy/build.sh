@@ -127,9 +127,18 @@ for f in "$WORK"/ucrt/*.dll; do
 done
 python3 "$ROOT/tools/legacy/win7check.py" "$STAGE"/tools/python/*.exe "$STAGE"/tools/python/*.dll "$STAGE"/tools/python/*.pyd
 # yt-dlp's Python build of its latest release, checked by yt-dlp's own SHA-256 list
-curl -sSfL --retry 3 -o "$WORK/SHA2-256SUMS" https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS
+if [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
+  rm -rf "$WORK/ytdlp" && mkdir -p "$WORK/ytdlp"
+  if gh release download --repo yt-dlp/yt-dlp --pattern SHA2-256SUMS --pattern yt-dlp --dir "$WORK/ytdlp" --clobber; then
+    cp "$WORK/ytdlp/SHA2-256SUMS" "$WORK/SHA2-256SUMS"
+    cp "$WORK/ytdlp/yt-dlp" "$STAGE/tools/yt-dlp.pyz"
+  fi
+fi
+if [ ! -f "$WORK/SHA2-256SUMS" ] || [ ! -f "$STAGE/tools/yt-dlp.pyz" ]; then
+  curl -sSfL --retry 5 --retry-delay 5 --retry-all-errors -o "$WORK/SHA2-256SUMS" https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS
+  curl -sSfL --retry 5 --retry-delay 5 --retry-all-errors -o "$STAGE/tools/yt-dlp.pyz" https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp
+fi
 YSUM=$(awk '$2=="yt-dlp"{print $1}' "$WORK/SHA2-256SUMS")
-curl -sSfL --retry 3 -o "$STAGE/tools/yt-dlp.pyz" https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp
 echo "$YSUM  $STAGE/tools/yt-dlp.pyz" | sha256sum -c --status - || { echo "yt-dlp: SHA-256 mismatch"; exit 1; }
 
 if [ -n "$FFMPEG_DIR" ]; then

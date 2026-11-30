@@ -136,6 +136,8 @@ jobs:
           name: ffmpeg-legacy
           path: ffmpeg-legacy-out
       - name: Build for Windows 7 / 8 / 8.1
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q -o Acquire::Retries=5 --no-install-recommends mingw-w64 llvm
