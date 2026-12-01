@@ -139,6 +139,20 @@ class Browser(private val activity: Activity, private val onDownload: (Adding) -
         web.reload()
     }
 
+    fun home() {
+        web.stopLoading()
+        pageUrl = ""
+        pageHost = null
+        settled = false
+        url = ""
+        title = ""
+        progress = 0f
+        blockedHere = 0
+        media = emptyList()
+        notice = null
+        web.loadUrl("about:blank")
+    }
+
     fun exitFullscreen() {
         fullscreenDone?.onCustomViewHidden()
     }

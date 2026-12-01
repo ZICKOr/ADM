@@ -13,7 +13,9 @@ on:
       - android
     paths-ignore:
       - "README.md"
+      - "README.ar.md"
       - "docs/**"
+      - "android/**"
   workflow_dispatch:
 
 permissions:
